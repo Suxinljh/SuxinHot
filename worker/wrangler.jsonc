@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suxinhot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  "routes": [
+    {
+      "pattern": "hot.ljhsu.xin/*",
+      "zone_name": "ljhsu.xin"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "suxinhot",
+      "database_id": "946d969b-5478-4110-bccd-b692b3902dda"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "HOT_KV",
+      "id": "22e7cbd7cb7e4358af90e4f1bc6f2662"
+    }
+  ],
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+}
