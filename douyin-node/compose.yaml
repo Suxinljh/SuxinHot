@@ -1,0 +1,15 @@
+services:
+  douyin-node:
+    build: .
+    container_name: suxinhot-douyin
+    restart: unless-stopped
+    environment:
+      INGEST_URL: https://hot.ljhsu.xin/api/ingest/douyin
+      INGEST_TOKEN: ${INGEST_TOKEN:?请在 .env 中设置 INGEST_TOKEN}
+      INTERVAL_SECONDS: "600"
+      RETRY_SECONDS: "60"
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "2"
