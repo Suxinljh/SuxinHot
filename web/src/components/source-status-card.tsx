@@ -20,7 +20,7 @@ interface SourceStatusCardProps {
 
 export function SourceStatusCard({ meta }: SourceStatusCardProps) {
   const sources = meta?.sources ?? []
-  const okCount = sources.filter((s) => s.status?.ok && !isSourceStale(s.kind, s.status.lastSuccessAt)).length
+  const okCount = sources.filter((s) => s.status?.ok && !isSourceStale(s.kind, s.status.lastSuccessAt, s.id)).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,7 +46,7 @@ export function SourceStatusCard({ meta }: SourceStatusCardProps) {
             <ul className="flex flex-col">
               {sources.map((s, idx) => {
                 const status = s.status
-                const stale = isSourceStale(s.kind, status?.lastSuccessAt)
+                const stale = isSourceStale(s.kind, status?.lastSuccessAt, s.id)
                 const dotClass = !status
                   ? "bg-muted-foreground/40"
                   : status.ok && !stale

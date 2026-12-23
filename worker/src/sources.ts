@@ -9,6 +9,7 @@ export const HOT_SOURCES: SourceDef[] = [
   { id: 'baidu', name: '百度', kind: 'hot', board: 'realtime', weight: 0.85, description: '百度热搜榜' },
   { id: 'ithome_rank', name: 'IT之家', kind: 'hot', board: 'day-rank', weight: 0.85, description: 'IT之家日榜' },
   { id: 'github', name: 'GitHub', kind: 'hot', board: 'trending', weight: 0.95, description: 'GitHub Trending 日榜' },
+  { id: 'douban', name: '豆瓣', kind: 'hot', board: 'movie-real-time-hotest', weight: 0.65, description: '豆瓣实时热门电影' },
 ];
 
 /** 垂类资讯源（进入 feed 流） */

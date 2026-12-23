@@ -1,4 +1,4 @@
-import { DAILY_SOURCES, FAST_SOURCES, FETCHERS, RSS_SOURCES } from './adapters';
+import { DAILY_SOURCES, FAST_SOURCES, FETCHERS, RSS_SOURCES, SLOW_SOURCES } from './adapters';
 import { rebuildCategorySnapshots } from './aggregate';
 import { getSourceDef } from './sources';
 import { getStatus, normalizeArticle, normalizeHotItem, persistHotItems, pruneSnapshots, recordFailure, recordSuccess, saveFeed } from './store';
@@ -10,6 +10,8 @@ const CST_OFFSET_MS = 8 * 60 * 60 * 1000;
 function cstDate(date: Date): string {
   return new Date(date.getTime() + CST_OFFSET_MS).toISOString().slice(0, 10);
 }
+
+const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * GitHub Trending 每天北京时间 00:00 抓取一次；
@@ -26,10 +28,22 @@ export function shouldCollectGitHub(now: Date, lastStatus: Pick<SourceStatus, 'l
 }
 
 /**
+ * 低频源（豆瓣）：每个 UTC 6 小时整点窗口（北京时间 02/08/14/20 点）抓一次；
+ * 窗口内失败时每 10 分钟重试，成功一次后直到下一个窗口不再抓。
+ */
+export function shouldCollectSlow(now: Date, lastStatus: Pick<SourceStatus, 'lastSuccessAt'> | null): boolean {
+  if (now.getUTCHours() % 6 !== 0) return false;
+  const slotStart = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const last = lastStatus?.lastSuccessAt ? new Date(lastStatus.lastSuccessAt).getTime() : NaN;
+  return !(Number.isFinite(last) && last >= slotStart);
+}
+
+/**
  * 采集入口（由 Cron 每 10 分钟触发一次）。
  * - 每次：FAST_SOURCES（微博/知乎/百度/头条/IT之家日榜）
  * - 整点与半点：RSS_SOURCES（IT之家 RSS）
  * - 每天北京时间 00:00：DAILY_SOURCES（GitHub Trending，失败时当小时内每 10 分钟重试）
+ * - 每个 UTC 6 小时整点窗口：SLOW_SOURCES（豆瓣实时热门电影，失败时当小时内每 10 分钟重试）
  * 每个源独立 try/catch，单源失败不影响其他源。
  * douyin 不在采集列表里，由 NAS 节点 POST /api/ingest/douyin 推送。
  */
@@ -39,10 +53,18 @@ export async function runCollector(env: Env, now: Date = new Date(), opts: { for
 
   if (now.getUTCMinutes() % 30 === 0) ids.push(...RSS_SOURCES);
   if (opts.forceAll === true) {
-    ids.push(...RSS_SOURCES, ...DAILY_SOURCES);
-  } else if (DAILY_SOURCES.length) {
-    const lastStatus = await getStatus(env, 'github').catch(() => null);
-    if (shouldCollectGitHub(now, lastStatus)) ids.push(...DAILY_SOURCES);
+    ids.push(...RSS_SOURCES, ...DAILY_SOURCES, ...SLOW_SOURCES);
+  } else {
+    if (DAILY_SOURCES.length) {
+      const lastStatus = await getStatus(env, 'github').catch(() => null);
+      if (shouldCollectGitHub(now, lastStatus)) ids.push(...DAILY_SOURCES);
+    }
+    if (SLOW_SOURCES.length) {
+      const statuses = await Promise.all(SLOW_SOURCES.map((id) => getStatus(env, id).catch(() => null)));
+      SLOW_SOURCES.forEach((id, i) => {
+        if (shouldCollectSlow(now, statuses[i])) ids.push(id);
+      });
+    }
   }
 
   await Promise.all(ids.map((id) => collectOne(env, id, nowIso)));

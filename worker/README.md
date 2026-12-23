@@ -12,6 +12,7 @@ Cloudflare Worker 后端：热榜采集 + 跨平台聚合 + API，同时托管 `
 | toutiao | 头条 | 热榜 | `toutiao.com/hot-event/hot-board` | 10 min |
 | ithome_rank | IT之家 | 热榜 | `m.ithome.com/rankm/` HTML 日榜区块 | 10 min |
 | github | GitHub | 热榜 | `github.com/trending?since=daily` HTML 解析 | 每天 00:00（北京时间） |
+| douban | 豆瓣 | 热榜 | `m.douban.com/rexxar/api/v2/subject_collection/movie_real_time_hotest/items` 实时热门电影（移动端 UA + Referer，无热度值） | 每 6 小时（北京时间 02/08/14/20 点） |
 | ithome_rss | IT之家 | 资讯流 | `ithome.com/rss/` | 每 30 分钟 |
 | douyin | 抖音 | 热榜 | **NAS 节点推送** `POST /api/ingest/douyin` | NAS 决定，建议 10 min |
 

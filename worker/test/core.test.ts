@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classify } from '../src/classify';
-import { shouldCollectGitHub } from '../src/collector';
+import { shouldCollectGitHub, shouldCollectSlow } from '../src/collector';
+import { parseDoubanHot } from '../src/adapters/douban';
 import { parseDouyinIngest } from '../src/adapters/douyin';
 import { parseGitHubTrending } from '../src/adapters/github';
 import { parseIthomeRank, parseIthomeRss } from '../src/adapters/ithome';
@@ -54,6 +55,65 @@ describe('github daily schedule', () => {
     expect(shouldCollectGitHub(new Date('2026-12-22T16:15:00Z'), yesterdaySuccess)).toBe(false); // 非整十不重试
     const todaySuccess = { lastSuccessAt: '2026-12-22T16:10:04Z' };
     expect(shouldCollectGitHub(new Date('2026-12-22T16:20:00Z'), todaySuccess)).toBe(false);
+  });
+});
+
+describe('douban hotest schedule', () => {
+  it('只在 UTC 6 小时整点窗口触发（北京时间 02/08/14/20 点）', () => {
+    expect(shouldCollectSlow(new Date('2026-12-22T00:00:00Z'), null)).toBe(true); // 08:00 CST
+    expect(shouldCollectSlow(new Date('2026-12-22T06:00:00Z'), null)).toBe(true); // 14:00 CST
+    expect(shouldCollectSlow(new Date('2026-12-22T01:00:00Z'), null)).toBe(false); // 09:00 CST
+  });
+
+  it('窗口内成功后不再触发，失败时每 10 分钟重试', () => {
+    const ok = { lastSuccessAt: '2026-12-22T06:00:04Z' };
+    expect(shouldCollectSlow(new Date('2026-12-22T06:10:00Z'), ok)).toBe(false);
+    expect(shouldCollectSlow(new Date('2026-12-22T06:10:00Z'), null)).toBe(true);
+    expect(shouldCollectSlow(new Date('2026-12-22T06:20:00Z'), { lastSuccessAt: '2026-12-22T00:00:04Z' })).toBe(true);
+  });
+});
+
+describe('douban hotest parser', () => {
+  const json = {
+    subject_collection_items: [
+      {
+        id: '36011202',
+        title: '复仇者联盟5',
+        rank: 1,
+        card_subtitle: '2026 / 美国 / 动作 科幻 冒险 / 安东尼·罗素 乔·罗素 / 小罗伯特·唐尼',
+        info: '美国 / 动作 科幻 冒险',
+        rating: { value: 5.7, count: 200835 },
+        url: 'https://www.douban.com/doubanapp/dispatch/movie/36011202',
+      },
+      { id: 37854570, title: '以他人之名', rank_value: 3, card_subtitle: '2026 / 西班牙 /', rating: { value: 0 } },
+      { title: '缺少 id，应跳过' },
+      { id: '1', title: '   ' },
+    ],
+  };
+
+  it('解析标题、网页链接、名次与摘要（含评分）', () => {
+    const items = parseDoubanHot(json);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({
+      title: '复仇者联盟5',
+      url: 'https://movie.douban.com/subject/36011202/',
+      rank: 1,
+      heat: null,
+      label: null,
+    });
+    expect(items[0].summary).toContain('动作 科幻 冒险');
+    expect(items[0].summary).toContain('豆瓣 5.7');
+    expect(items[1]).toMatchObject({
+      title: '以他人之名',
+      url: 'https://movie.douban.com/subject/37854570/',
+      rank: 3,
+    });
+    expect(items[1].summary).toBe('2026 / 西班牙 /');
+  });
+
+  it('空数据直接报错', () => {
+    expect(() => parseDoubanHot({ subject_collection_items: [] })).toThrow();
+    expect(() => parseDoubanHot({})).toThrow();
   });
 });
 

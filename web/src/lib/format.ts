@@ -57,11 +57,20 @@ export function formatDateTime(iso: string | null | undefined): string {
   })
 }
 
-/** 源是否新鲜（热榜 45 分钟、资讯流 90 分钟） */
-export function isSourceStale(kind: "hot" | "article", iso: string | null | undefined): boolean {
+/** 低频源的新鲜度阈值（豆瓣每 6 小时采集一次） */
+const SOURCE_STALE_LIMIT_MS: Record<string, number> = {
+  douban: 7 * 60 * 60_000,
+}
+
+/** 源是否新鲜（热榜 45 分钟、资讯流 90 分钟；低频源按 SOURCE_STALE_LIMIT_MS） */
+export function isSourceStale(
+  kind: "hot" | "article",
+  iso: string | null | undefined,
+  sourceId?: string
+): boolean {
   if (!iso) return true
   const ts = new Date(iso).getTime()
   if (Number.isNaN(ts)) return true
-  const limit = (kind === "hot" ? 45 : 90) * 60_000
+  const limit = (sourceId ? SOURCE_STALE_LIMIT_MS[sourceId] : undefined) ?? (kind === "hot" ? 45 : 90) * 60_000
   return Date.now() - ts > limit
 }
