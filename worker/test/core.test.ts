@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classify } from '../src/classify';
 import { shouldCollectGitHub, shouldCollectSlow } from '../src/collector';
-import { parseDoubanHot } from '../src/adapters/douban';
+import { parseDoubanComingSoon, parseDoubanHot } from '../src/adapters/douban';
 import { parseDouyinIngest } from '../src/adapters/douyin';
 import { parseGitHubTrending } from '../src/adapters/github';
 import { parseIthomeRank, parseIthomeRss } from '../src/adapters/ithome';
@@ -114,6 +114,45 @@ describe('douban hotest parser', () => {
   it('空数据直接报错', () => {
     expect(() => parseDoubanHot({ subject_collection_items: [] })).toThrow();
     expect(() => parseDoubanHot({})).toThrow();
+  });
+});
+
+describe('douban coming soon parser', () => {
+  const json = {
+    subjects: [
+      {
+        id: '36787273',
+        title: '沙丘3',
+        card_subtitle: '2026 / 美国 / 剧情 动作 科幻 冒险 / 丹尼斯·维伦纽瓦 / 提莫西·查拉梅 赞达亚',
+        pubdate: ['2026-12-31(中国大陆)'],
+        wish_count: 101710,
+        rating: { value: 0 },
+      },
+      { id: 36449422, title: '明日乐园', card_subtitle: '2026 / 中国大陆 / 悬疑 奇幻', pubdate: ['2026-12-24(中国大陆)'] },
+      { title: '缺少 id，应跳过' },
+      { id: '1', title: '  ' },
+    ],
+  };
+
+  it('用列表顺序当名次、想看数当热度、上映日期写进摘要', () => {
+    const items = parseDoubanComingSoon(json, '上映');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({
+      title: '沙丘3',
+      url: 'https://movie.douban.com/subject/36787273/',
+      rank: 1,
+      heat: 101710,
+      label: null,
+    });
+    expect(items[0].summary).toBe(
+      '2026-12-31(中国大陆) 上映 · 2026 / 美国 / 剧情 动作 科幻 冒险 / 丹尼斯·维伦纽瓦 / 提莫西·查拉梅 赞达亚',
+    );
+    expect(items[1]).toMatchObject({ title: '明日乐园', rank: 2, heat: null });
+    expect(items[1].summary).toContain('2026-12-24(中国大陆) 上映');
+  });
+
+  it('空数据直接报错', () => {
+    expect(() => parseDoubanComingSoon({ subjects: [] }, '开播')).toThrow();
   });
 });
 

@@ -55,6 +55,8 @@ const FALLBACK_HOT_SOURCES: Array<Pick<SourceInfo, "id" | "name">> = [
   { id: "ithome_rank", name: "IT之家" },
   { id: "github", name: "GitHub" },
   { id: "douban", name: "豆瓣" },
+  { id: "douban_movie_soon", name: "豆瓣待映" },
+  { id: "douban_tv_soon", name: "豆瓣待播" },
 ]
 
 function labelVariant(label: string): "destructive" | "secondary" | "outline" {

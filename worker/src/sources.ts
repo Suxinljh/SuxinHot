@@ -10,6 +10,8 @@ export const HOT_SOURCES: SourceDef[] = [
   { id: 'ithome_rank', name: 'IT之家', kind: 'hot', board: 'day-rank', weight: 0.85, description: 'IT之家日榜' },
   { id: 'github', name: 'GitHub', kind: 'hot', board: 'trending', weight: 0.95, description: 'GitHub Trending 日榜' },
   { id: 'douban', name: '豆瓣', kind: 'hot', board: 'movie-real-time-hotest', weight: 0.65, description: '豆瓣实时热门电影' },
+  { id: 'douban_movie_soon', name: '豆瓣待映', kind: 'hot', board: 'movie-coming-soon', weight: 0.55, description: '豆瓣即将上映电影（按日期，想看数作热度）' },
+  { id: 'douban_tv_soon', name: '豆瓣待播', kind: 'hot', board: 'tv-coming-soon', weight: 0.55, description: '豆瓣即将播出剧集（按日期，想看数作热度）' },
 ];
 
 /** 垂类资讯源（进入 feed 流） */

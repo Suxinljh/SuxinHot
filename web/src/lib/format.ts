@@ -60,6 +60,8 @@ export function formatDateTime(iso: string | null | undefined): string {
 /** 低频源的新鲜度阈值（豆瓣每 6 小时采集一次） */
 const SOURCE_STALE_LIMIT_MS: Record<string, number> = {
   douban: 7 * 60 * 60_000,
+  douban_movie_soon: 7 * 60 * 60_000,
+  douban_tv_soon: 7 * 60 * 60_000,
 }
 
 /** 源是否新鲜（热榜 45 分钟、资讯流 90 分钟；低频源按 SOURCE_STALE_LIMIT_MS） */

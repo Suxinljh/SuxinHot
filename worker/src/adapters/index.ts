@@ -1,6 +1,6 @@
 import type { RawItem } from '../types';
 import { fetchBaidu } from './baidu';
-import { fetchDouban } from './douban';
+import { fetchDouban, fetchDoubanMovieSoon, fetchDoubanTvSoon } from './douban';
 import { fetchGitHub } from './github';
 import { fetchIthomeRank, fetchIthomeRss } from './ithome';
 import { fetchToutiao } from './toutiao';
@@ -21,6 +21,8 @@ export const FETCHERS: Record<string, Fetcher> = {
   ithome_rank: fetchIthomeRank,
   github: fetchGitHub,
   douban: fetchDouban,
+  douban_movie_soon: fetchDoubanMovieSoon,
+  douban_tv_soon: fetchDoubanTvSoon,
   ithome_rss: fetchIthomeRss,
 };
 
@@ -34,6 +36,6 @@ export const RSS_SOURCES = ['ithome_rss'];
 export const DAILY_SOURCES = ['github'];
 
 /** 低频源：UTC 每 6 小时整点执行一次（北京时间 02/08/14/20 点，见 collector.ts） */
-export const SLOW_SOURCES = ['douban'];
+export const SLOW_SOURCES = ['douban', 'douban_movie_soon', 'douban_tv_soon'];
 
 export { parseDouyinIngest } from './douyin';
